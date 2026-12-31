@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Habit Tracker Analytics — Streaks, Heatmap &amp; Insights</title>
+<meta name="description" content="Track daily habits with streaks, a 12-week heatmap, completion analytics, weekly goals and JSON/CSV export. Runs entirely in your browser.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <p class="eyebrow">Habit Tracker Analytics</p>
+    <h1>Small days, <span>visible progress.</span></h1>
+    <p class="sub">Check off today&rsquo;s habits, see your last 12 weeks as a heatmap, and watch streaks and weekly goals add up. Everything is stored only in your browser.</p>
+    <div class="hero-stats" id="heroStats" aria-live="polite"></div>
+  </div>
+</header>
+
+<nav class="tabs wrap" role="tablist" aria-label="Sections">
+  <button role="tab" class="tab active" data-tab="today" aria-selected="true">Today</button>
+  <button role="tab" class="tab" data-tab="heatmap" aria-selected="false">Calendar / Heatmap</button>
+  <button role="tab" class="tab" data-tab="analytics" aria-selected="false">Analytics</button>
+  <button role="tab" class="tab" data-tab="data" aria-selected="false">Data</button>
+</nav>
+
+<main class="wrap">
+  <!-- TODAY -->
+  <section id="panel-today" class="panel active" role="tabpanel">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <h2 id="todayTitle">Today</h2>
+          <span class="pill" id="todayPill">0 / 0 done</span>
+        </div>
+        <div class="progress" aria-hidden="true"><div id="todayBar"></div></div>
+        <div id="habitList"></div>
+        <div id="archivedBox"></div>
+      </div>
+
+      <div class="card">
+        <h2 id="formTitle">Add a habit</h2>
+        <form id="habitForm">
+          <input type="hidden" id="fId">
+          <label>Name
+            <input id="fName" type="text" maxlength="80" placeholder="e.g. Read 20 minutes" required>
+          </label>
+          <div class="row">
+            <label>Category
+              <select id="fCategory"></select>
+            </label>
+            <label>Weekly target (days)
+              <select id="fTarget">
+                <option>1</option><option>2</option><option>3</option><option>4</option>
+                <option selected>5</option><option>6</option><option>7</option>
+              </select>
+            </label>
+          </div>
+          <fieldset>
+            <legend>Colour</legend>
+            <div class="swatches" id="fColors"></div>
+          </fieldset>
+          <fieldset>
+            <legend>Icon</legend>
+            <div class="swatches icons" id="fIcons"></div>
+          </fieldset>
+          <div class="row actions">
+            <button type="submit" class="btn primary" id="formSubmit">Add habit</button>
+            <button type="button" class="btn ghost hidden" id="formCancel">Cancel edit</button>
+          </div>
+          <p class="hint" id="formHint"></p>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- HEATMAP -->
+  <section id="panel-heatmap" class="panel" role="tabpanel">
+    <div class="card">
+      <div class="card-head">
+        <h2>Last 12 weeks</h2>
+        <label class="inline">Show
+          <select id="heatSelect"></select>
+        </label>
+      </div>
+      <p class="hint" id="heatHint"></p>
+      <div class="heatmap-scroll">
+        <div class="heatmap" id="heatmap" aria-label="12 week habit heatmap"></div>
+      </div>
+      <div class="legend">
+        <span>Less</span>
+        <span class="cell lvl0"></span><span class="cell lvl1"></span><span class="cell lvl2"></span>
+        <span class="cell lvl3"></span><span class="cell lvl4"></span>
+        <span>More</span>
+      </div>
+      <div id="dayDetail" class="day-detail"></div>
+    </div>
+  </section>
+
+  <!-- ANALYTICS -->
+  <section id="panel-analytics" class="panel" role="tabpanel">
+    <div class="stat-grid" id="analyticsStats"></div>
+    <div class="grid-2">
+      <div class="card">
+        <h2>Last 8 weeks</h2>
+        <p class="hint">Share of active habits completed each week (Mon&ndash;Sun).</p>
+        <div class="barchart" id="barChart"></div>
+      </div>
+      <div class="card">
+        <h2>By category</h2>
+        <p class="hint">Completion over the last 28 days.</p>
+        <div id="categoryStats"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Per-habit breakdown</h2>
+      <div class="table-scroll"><table id="habitTable"></table></div>
+    </div>
+  </section>
+
+  <!-- DATA -->
+  <section id="panel-data" class="panel" role="tabpanel">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Export &amp; import</h2>
+        <p class="hint" id="storageInfo"></p>
+        <div class="stack">
+          <button class="btn primary" id="exportJson">Download JSON backup</button>
+          <button class="btn" id="exportCsv">Download CSV (one row per completion)</button>
+          <label class="btn file-btn">Import JSON (merge)
+            <input type="file" id="importFile" accept="application/json,.json" hidden>
+          </label>
+          <label>Or paste JSON to merge
+            <textarea id="importText" rows="5" placeholder='{"version":1,"habits":[...],"completions":{...}}'></textarea>
+          </label>
+          <button class="btn" id="importPaste">Merge pasted JSON</button>
+          <p class="hint" id="importMsg" aria-live="polite"></p>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Sample data &amp; reset</h2>
+        <p class="hint">Sample data adds four example habits with 12 weeks of history so you can explore the heatmap and analytics. It merges with anything you already have &mdash; nothing is overwritten.</p>
+        <div class="stack">
+          <button class="btn" id="loadSample">Load sample data</button>
+          <button class="btn danger" id="resetAll">Reset everything</button>
+          <p class="hint" id="dataMsg" aria-live="polite"></p>
+        </div>
+        <h3>How your data is stored</h3>
+        <p class="hint">Habits and completions live in this browser&rsquo;s <code>localStorage</code> under one key. There is no account and nothing is sent anywhere. Export a JSON backup before clearing browser data or switching devices.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <p>Habit Tracker Analytics &middot; Built with plain HTML, CSS and JavaScript &middot; MIT licensed</p>
+</footer>
+
+<script src="logic.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
